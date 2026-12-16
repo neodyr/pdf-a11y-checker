@@ -51,6 +51,7 @@ const faviconDataUri = `data:image/svg+xml;base64,${b64('assets/favicon.svg')}`;
 // 4) Assemble le HTML autonome à partir de l'index
 let html = rd('index.html');
 html = html
+  .replace("assets/logo.svg", "data:image/svg+xml;base64," + b64("assets/logo.svg"))
   // retire le bloc lien de téléchargement (inutile/cassé dans le fichier autonome)
   .replace(/<!-- dl:start -->[\s\S]*?<!-- dl:end -->/g, '')
   // favicon en data-URI

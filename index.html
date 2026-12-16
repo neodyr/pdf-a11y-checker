@@ -29,72 +29,114 @@
   <a class="skip-link" href="#main">Aller au contenu principal</a>
 
   <header class="site-header">
-    <div class="container">
-      <a class="brand" href="https://neodyr.com" aria-label="Neodyr — accueil (nouvel onglet)" target="_blank" rel="noopener">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <span class="brand-name">neodyr</span>
+    <div class="container bar">
+      <a class="brand" href="https://neodyr.com" aria-label="Neodyr, accueil">
+        <img src="assets/logo.svg" alt="Neodyr" width="164" height="45" />
       </a>
-      <span class="brand-tag" aria-hidden="true">~/pdf·accessibilité</span>
-      <button type="button" id="theme-toggle" class="theme-toggle">
-        <span class="theme-toggle-icon" aria-hidden="true">☀️</span>
-        <span class="theme-toggle-label">Thème clair</span>
-      </button>
+      <nav aria-label="Navigation principale">
+        <a href="#points">Points de contrôle</a>
+        <!-- dl:start -->
+        <a href="pdf-a11y-checker.html" download="verificateur-accessibilite-pdf-neodyr.html">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+          Version hors ligne
+        </a>
+        <!-- dl:end -->
+        <button type="button" id="theme-toggle">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path class="moon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/>
+            <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g>
+          </svg>
+          <span class="theme-toggle-label sr-only">Thème clair</span>
+        </button>
+      </nav>
     </div>
   </header>
 
-  <main id="main" class="container" tabindex="-1">
-    <p class="label">// vérificateur d'accessibilité pdf</p>
-    <h1>Votre PDF est-il accessible&nbsp;?</h1>
-    <p class="intro">
-      Déposez un document PDF&nbsp;: cet outil vérifie les points essentiels d'accessibilité
-      (balisage, titre, langue, alternatives des images, texte réel ou scan…) selon le RGAA 4.1
-      et la norme PDF/UA. <strong>Tout se passe dans votre navigateur — le fichier n'est jamais
-      envoyé sur Internet.</strong>
-    </p>
-
-    <form id="pdf-form" aria-describedby="privacy-note">
-      <div class="dropzone" id="dropzone">
-        <label class="dropzone-label" for="pdf-input">
-          <span class="dropzone-icon" aria-hidden="true">📄</span>
-          <span class="dropzone-title">Choisir un fichier PDF</span>
-          <span class="dropzone-sub" aria-hidden="true">ou le glisser ici</span>
-        </label>
-        <input type="file" id="pdf-input" name="pdf" accept="application/pdf,.pdf" aria-describedby="pdf-hint" />
+  <main id="main" tabindex="-1">
+    <div class="hero">
+      <div class="container layout">
+        <div>
+          <p class="label">Accessibilité numérique</p>
+          <h1>Votre PDF est-il <span>accessible&#8239;?</span></h1>
+          <p class="intro">Repérez les obstacles à la lecture de votre document et découvrez les points à vérifier manuellement.</p>
+          <p class="privacy" id="privacy-note">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5Z M8.5 11.5l2.5 2.5 5-5"/></svg>
+            L’analyse reste dans votre navigateur. Aucun fichier n’est envoyé.
+          </p>
+        </div>
+        <form id="pdf-form" aria-label="Analyser un PDF">
+          <div class="dropzone" id="dropzone">
+            <label for="pdf-input">
+              <svg class="document" viewBox="0 0 152 114" aria-hidden="true" fill="none">
+                <g stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                  <rect x="41" y="15" width="62" height="82" rx="8" fill="#c6eedf" stroke="#35836b" transform="rotate(-13 72 56)"/>
+                  <path d="M58 6h37l19 19v62q0 8-8 8H58q-8 0-8-8V14q0-8 8-8Z" fill="white" stroke="#192e3c"/>
+                  <path d="M95 6v14q0 5 5 5h14" fill="#dce8f4" stroke="#192e3c"/>
+                  <path d="M63 60h34M63 70h26M63 80h14" stroke="#8293a3" stroke-width="3"/>
+                  <rect x="42" y="28" width="49" height="23" rx="5" fill="#0d1422"/>
+                  <text x="66" y="44" text-anchor="middle" fill="white" font-family="Inter,sans-serif" font-weight="600" font-size="14">PDF</text>
+                  <path d="m122 90 14 14" stroke="#142639" stroke-width="9"/>
+                  <circle cx="109" cy="77" r="21" fill="#e1fff1" stroke="#142639" stroke-width="4"/>
+                  <path d="m100 77 6 6 12-13" stroke="#087e54" stroke-width="4"/>
+                  <path d="M20 17v12m-6-6h12m103 12v8m-4-4h8M23 79v8m-4-4h8" stroke="#159765"/>
+                </g>
+              </svg>
+              <span class="primary">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>
+                Choisir un PDF
+              </span>
+              <span id="pdf-hint">ou glissez-déposez votre fichier ici</span>
+            </label>
+            <input type="file" id="pdf-input" name="pdf" accept="application/pdf,.pdf" aria-label="Choisir un PDF" aria-describedby="pdf-hint privacy-note" />
+          </div>
+          <p id="status" role="status"></p>
+          <p id="error" role="alert"></p>
+        </form>
       </div>
-      <p id="pdf-hint" class="hint">Formats acceptés&nbsp;: PDF. Taille limitée par votre navigateur.</p>
-      <p id="privacy-note" class="hint">🔒 Confidentiel&nbsp;: l'analyse est 100&nbsp;% locale, aucun envoi de données.</p>
-    </form>
+    </div>
 
-    <p id="status" class="status" role="status" aria-live="polite"></p>
-    <p id="error" class="status is-error" role="alert"></p>
-    <div id="a11y-announce" class="sr-only" aria-live="polite"></div>
+    <div class="container">
+      <div id="a11y-announce" class="sr-only" aria-live="polite"></div>
+      <section id="results" aria-labelledby="results-title" hidden>
+        <div class="bar">
+          <h2 id="results-title" tabindex="-1">Résultats de l’analyse</h2>
+          <div class="actions">
+            <button type="button" id="print">Imprimer le rapport</button>
+            <button type="button" id="reset">Nouvelle analyse</button>
+          </div>
+        </div>
+        <p id="results-summary"></p>
+        <ul id="totals" aria-label="Bilan des contrôles">
+          <li><strong></strong>À corriger</li>
+          <li><strong></strong>À vérifier</li>
+          <li><strong></strong>Sans alerte</li>
+        </ul>
+        <ul id="results-list"></ul>
+        <p class="disclaimer">Ce diagnostic ne suffit pas à établir la conformité du PDF. Contrôlez aussi l’ordre de lecture, la structure des tableaux et la pertinence des descriptions d’images.</p>
+      </section>
 
-    <section id="results" class="results" aria-labelledby="results-title" hidden>
-      <h2 id="results-title" tabindex="-1">Résultats de l'analyse</h2>
-      <p id="results-summary" class="results-summary"></p>
-      <ul id="results-list" class="checks"></ul>
-      <p class="disclaimer">
-        Ce diagnostic couvre les points automatiquement vérifiables. Un PDF réellement accessible
-        nécessite aussi une vérification humaine (ordre de lecture, pertinence des alternatives,
-        structure des tableaux). <a href="https://neodyr.com" target="_blank" rel="noopener">Neodyr vous accompagne</a>.
-      </p>
-    </section>
+      <section id="points" aria-labelledby="points-title">
+        <p class="label">Méthode</p>
+        <h2 id="points-title">Les points de contrôle</h2>
+        <div class="topics">
+          <details><summary>Titre et langue</summary><p>Le titre aide à identifier le document. La langue permet au lecteur d’écran de choisir la bonne prononciation. Vérifiez ces deux propriétés dans le fichier source.</p></details>
+          <details><summary>Balisage du document</summary><p>Le contrôle cherche une déclaration de balisage. Vérifiez ensuite que les titres, les listes et les tableaux sont correctement structurés et dans le bon ordre.</p></details>
+          <details><summary>Texte et pages scannées</summary><p>Le test cherche du texte extractible sur les cinq premières pages au maximum. Pour un scan, appliquez une reconnaissance de caractères puis relisez le texte obtenu.</p></details>
+          <details><summary>Alternatives des images</summary><p>Sur les cinq premières pages au maximum, le test cherche une description pour les figures balisées. Vérifiez que chaque image informative est bien décrite et que les images décoratives sont ignorées.</p></details>
+          <details><summary>Signets de navigation</summary><p>Le contrôle détecte la présence de signets. Pour les documents longs, créez-les à partir des titres et vérifiez leurs destinations.</p></details>
+          <details><summary>Champs de formulaire</summary><p>Si un formulaire est détecté, parcourez ses champs au clavier et vérifiez que chacun dispose d’un nom explicite pour les lecteurs d’écran.</p></details>
+        </div>
+      </section>
+    </div>
   </main>
 
-  <footer class="site-footer">
-    <div class="container">
-      <p>
-        Un outil <a href="https://neodyr.com" target="_blank" rel="noopener">Neodyr</a> —
-        audit, mise en conformité et formation RGAA.
-        <a href="https://neodyr.com/guide-rgaa/consultation.html" target="_blank" rel="noopener">Critère RGAA 13.3</a>.
-      </p>
-      <p class="footer-oss">
-        <a class="gh-link" href="https://github.com/neodyr/pdf-a11y-checker" target="_blank" rel="noopener"><svg class="gh-mark" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 2.9-.39c.98 0 1.97.13 2.9.39 2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.69 5.41-5.25 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A10.52 10.52 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5z"/></svg>Code open source sur GitHub<span class="sr-only"> (nouvel onglet)</span></a> — 100&nbsp;% en JavaScript, dans votre navigateur. Aucun fichier n'est envoyé sur un serveur.<!-- dl:start -->
-        <br />Vous pouvez aussi <a class="dl-link" href="pdf-a11y-checker.html" download="verificateur-accessibilite-pdf-neodyr.html">télécharger l'outil en un seul fichier</a> pour l'utiliser hors ligne.<!-- dl:end -->
-      </p>
+  <footer>
+    <div class="container bar">
+      <p>Un outil <a href="https://neodyr.com">Neodyr</a></p>
+      <a href="https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.3">Critère RGAA 13.3</a>
+      <a href="https://github.com/neodyr/pdf-a11y-checker">Code source sur GitHub</a>
     </div>
   </footer>
-
   <script type="module" src="assets/js/app.js"></script>
 </body>
 </html>

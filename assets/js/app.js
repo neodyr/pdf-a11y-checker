@@ -35,7 +35,20 @@ dropzone.addEventListener('drop', (e) => {
 });
 
 /* ---------- Traitement ---------- */
+let busy = false;
+
+document.getElementById('print').addEventListener('click', () => window.print());
+document.getElementById('reset').addEventListener('click', () => {
+  resultsEl.hidden = true;
+  summaryEl.textContent = '';
+  listEl.replaceChildren();
+  announceEl.textContent = '';
+  input.focus();
+});
+
 async function handleFile(file) {
+  if (busy) return;
+  input.value = '';
   resultsEl.hidden = true;
   errorEl.textContent = '';
   announceEl.textContent = '';
@@ -45,6 +58,7 @@ async function handleFile(file) {
     return;
   }
 
+  busy = input.disabled = true;
   statusEl.textContent = 'Analyse du document en cours…';
   try {
     const buffer = await file.arrayBuffer();
@@ -57,6 +71,8 @@ async function handleFile(file) {
     } else {
       setError('Impossible de lire ce PDF. Le fichier est peut-être endommagé.');
     }
+  } finally {
+    busy = input.disabled = false;
   }
 }
 
@@ -67,48 +83,62 @@ function setError(message) {
 
 /* ---------- Analyse ---------- */
 async function analyze(data) {
-  const pdf = await pdfjsLib.getDocument({ data }).promise;
+  const task = pdfjsLib.getDocument({ data });
+  try {
+    return await inspect(await task.promise);
+  } finally {
+    await task.destroy();
+  }
+}
+
+function metadataText(value) {
+  return (Array.isArray(value) ? value : [value])
+    .filter(item => typeof item === 'string').join(', ').trim();
+}
+
+async function inspect(pdf) {
   const checks = [];
   const { info, metadata } = await pdf.getMetadata().catch(() => ({ info: {}, metadata: null }));
   const meta = info || {};
 
   // 1. Titre du document
-  const title = (meta.Title || '').trim();
+  const title = metadataText(meta.Title) || metadataText(metadata?.get('dc:title'));
   checks.push(check('Titre du document', title ? 'ok' : 'fail',
-    title ? `Titre défini : « ${title} ».` : 'Aucun titre défini. Le titre aide à identifier le document (barre de titre, lecteur d’écran).',
-    'RGAA 13.3 · PDF/UA'));
+    title ? `Titre défini : « ${title} ».` : 'Aucun titre défini. Le titre aide à identifier le document (barre de titre, lecteur d’écran).'));
 
   // 2. Langue du document
   let lang = (meta.Language || '').trim();
   if (!lang && metadata && typeof metadata.get === 'function') {
-    lang = (metadata.get('dc:language') || '').trim();
+    lang = metadataText(metadata.get('dc:language'));
   }
   checks.push(check('Langue du document', lang ? 'ok' : 'warn',
-    lang ? `Langue déclarée : « ${lang} ».` : 'Langue non détectée automatiquement. Elle doit être définie pour la restitution vocale — à vérifier.',
-    'RGAA 8.3 · PDF/UA'));
+    lang ? `Langue déclarée : « ${lang} ».` : 'Langue non détectée automatiquement. Elle doit être définie pour la restitution vocale — à vérifier.'));
 
   // 3. Balisage (structure logique)
   const markInfo = await pdf.getMarkInfo().catch(() => null);
   const tagged = !!(markInfo && markInfo.Marked === true);
   checks.push(check('Balisage (structure logique)', tagged ? 'ok' : 'fail',
-    tagged ? 'Le PDF est balisé : sa structure peut être restituée aux technologies d’assistance.'
-      : 'Le PDF n’est pas balisé. Sans balises, l’ordre de lecture, les titres et les tableaux ne sont pas restitués. C’est le défaut le plus grave.',
-    'PDF/UA'));
+    tagged ? 'Le PDF déclare un balisage. Vérifiez la hiérarchie des titres et l’ordre de lecture.'
+      : 'Aucun balisage déclaré. Activez l’export PDF balisé dans le logiciel source, puis contrôlez la structure.'));
 
   // 4. Texte réel vs document scanné
   const pageCount = pdf.numPages;
   const sample = Math.min(pageCount, 5);
-  let totalChars = 0;
+  const emptyPages = [];
+  const unreadable = [];
   for (let i = 1; i <= sample; i++) {
     const page = await pdf.getPage(i);
-    const tc = await page.getTextContent().catch(() => ({ items: [] }));
-    totalChars += tc.items.reduce((n, it) => n + (it.str ? it.str.trim().length : 0), 0);
+    const text = await page.getTextContent().catch(() => null);
+    if (!text) unreadable.push(i);
+    else if (!text.items.some(item => item.str?.trim())) emptyPages.push(i);
   }
-  const scanned = totalChars / sample < 10;
-  checks.push(check('Texte réel (non scanné)', scanned ? 'fail' : 'ok',
-    scanned ? 'Aucun texte extractible : ce document est probablement un scan (image). Il est illisible pour un lecteur d’écran et à la sélection.'
-      : 'Le document contient du texte réel, sélectionnable et lisible par un lecteur d’écran.',
-    'RGAA 13.3'));
+  const findings = [];
+  if (emptyPages.length) {
+    findings.push(`Pages sans texte extractible — ${emptyPages.join(', ')}. Vérifiez si ces pages sont vierges ou nécessitent une reconnaissance de caractères.`);
+  }
+  if (unreadable.length) findings.push(`Extraction impossible sur les pages suivantes — ${unreadable.join(', ')}.`);
+  checks.push(check('Texte extractible', findings.length ? 'warn' : 'ok',
+    findings.join(' ') || 'Du texte a été extrait sur chaque page examinée. Vérifiez son ordre et sa lisibilité.'));
 
   // 5. Alternatives des images (si balisé)
   if (tagged) {
@@ -125,18 +155,15 @@ async function analyze(data) {
     }
     if (figures === 0) {
       checks.push(check('Alternatives des images', 'warn',
-        'Aucune image balisée détectée sur l’échantillon analysé. À confirmer sur l’ensemble du document.',
-        'RGAA 1.1 · PDF/UA'));
+        'Aucune figure balisée détectée sur les pages examinées. Vérifiez si des images informatives ont été oubliées.'));
     } else {
       checks.push(check('Alternatives des images', missingAlt > 0 ? 'fail' : 'ok',
-        missingAlt > 0 ? `${missingAlt} image(s) sur ${figures} sans alternative textuelle (sur l’échantillon).`
-          : `Les ${figures} image(s) balisée(s) ont une alternative textuelle.`,
-        'RGAA 1.1 · PDF/UA'));
+        missingAlt > 0 ? `Figures sans alternative textuelle sur les pages examinées — ${missingAlt} sur ${figures}.`
+          : `Toutes les figures détectées ont une alternative textuelle. Vérifiez sa pertinence.`));
     }
   } else {
     checks.push(check('Alternatives des images', 'warn',
-      'Non vérifiable : le PDF n’étant pas balisé, les alternatives d’images ne peuvent pas être contrôlées.',
-      'RGAA 1.1 · PDF/UA'));
+      'Non vérifiable : le PDF n’étant pas balisé, les alternatives d’images ne peuvent pas être contrôlées.'));
   }
 
   // 6. Signets / sommaire
@@ -144,17 +171,15 @@ async function analyze(data) {
   const hasOutline = Array.isArray(outline) && outline.length > 0;
   checks.push(check('Signets (navigation)', hasOutline ? 'ok' : 'warn',
     hasOutline ? 'Le document propose des signets pour naviguer entre les sections.'
-      : 'Aucun signet. Recommandé pour naviguer, surtout dans les documents longs.',
-    'Navigation'));
+      : 'Aucun signet. Recommandé pour naviguer, surtout dans les documents longs.'));
 
   // 7. Formulaire
   if (meta.IsAcroFormPresent) {
     checks.push(check('Champs de formulaire', 'warn',
-      'Le document contient un formulaire. Vérifiez manuellement que chaque champ possède une étiquette (infobulle) explicite.',
-      'RGAA 11.1'));
+      'Le document contient un formulaire. Vérifiez manuellement que chaque champ possède une étiquette (infobulle) explicite.'));
   }
 
-  return { checks, pageCount, tagged };
+  return { checks, pageCount, sample };
 }
 
 function walkTree(node, fn) {
@@ -163,27 +188,29 @@ function walkTree(node, fn) {
   if (Array.isArray(node.children)) node.children.forEach((c) => walkTree(c, fn));
 }
 
-function check(label, status, detail, ref) {
-  return { label, status, detail, ref };
+function check(label, status, detail) {
+  return { label, status, detail };
 }
 
 /* ---------- Rendu ---------- */
-function render(fileName, { checks, pageCount }) {
+function render(fileName, { checks, pageCount, sample }) {
   const fails = checks.filter((c) => c.status === 'fail').length;
   const warns = checks.filter((c) => c.status === 'warn').length;
 
-  let summary;
-  if (fails > 0) {
-    summary = `${fails} problème(s) d’accessibilité détecté(s)` + (warns ? `, et ${warns} point(s) à vérifier` : '') + '.';
-  } else if (warns > 0) {
-    summary = `Aucun problème bloquant détecté automatiquement, mais ${warns} point(s) restent à vérifier manuellement.`;
-  } else {
-    summary = 'Aucun problème automatiquement détecté. Une vérification humaine reste recommandée.';
-  }
-  summaryEl.textContent = `« ${fileName} » — ${pageCount} page(s). ${summary}`;
+  const summary = `${fails} à corriger · ${warns} à vérifier · ${checks.length - fails - warns} sans alerte`;
+  const scope = pageCount > sample
+    ? `Contrôle du contenu limité aux ${sample} premières pages.`
+    : 'Échantillon couvrant toutes les pages.';
+  summaryEl.textContent = `${fileName} · ${pageCount} page${pageCount > 1 ? 's' : ''}\n${scope}`;
+  const counts = [fails, warns, checks.length - fails - warns];
+  document.querySelectorAll('#totals strong').forEach((el, i) => {
+    el.textContent = counts[i];
+  });
 
-  listEl.innerHTML = '';
-  const badges = { ok: 'Conforme', fail: 'Non conforme', warn: 'À vérifier' };
+  listEl.replaceChildren();
+  const badges = { ok: 'Sans alerte', fail: 'À corriger', warn: 'À vérifier' };
+  const priority = { fail: 0, warn: 1, ok: 2 };
+  checks.sort((a, b) => priority[a.status] - priority[b.status]);
   for (const c of checks) {
     const li = document.createElement('li');
     li.className = 'check ' + c.status;
@@ -196,11 +223,7 @@ function render(fileName, { checks, pageCount }) {
     h.textContent = c.label;
     const d = document.createElement('p');
     d.className = 'check-detail';
-    d.textContent = c.detail + ' ';
-    const ref = document.createElement('span');
-    ref.className = 'check-ref';
-    ref.textContent = c.ref;
-    d.appendChild(ref);
+    d.textContent = c.detail;
     body.appendChild(h);
     body.appendChild(d);
     li.appendChild(badge);
@@ -209,7 +232,8 @@ function render(fileName, { checks, pageCount }) {
   }
 
   resultsEl.hidden = false;
-  resultsTitle.focus();
+  resultsTitle.focus({ preventScroll: true });
+  resultsEl.scrollIntoView();
   // Annonce le bilan aux technologies d'assistance (le focus seul ne lit que le titre).
   announceEl.textContent = `Analyse terminée. ${summary}`;
 }

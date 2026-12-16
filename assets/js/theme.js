@@ -8,7 +8,6 @@
 (function () {
   var toggle = document.getElementById('theme-toggle');
   if (!toggle) return;
-  var icon = toggle.querySelector('.theme-toggle-icon');
   var label = toggle.querySelector('.theme-toggle-label');
   var root = document.documentElement;
 
@@ -21,7 +20,6 @@
   // Le bouton PROPOSE le thème opposé au thème courant.
   function sync() {
     var isLight = currentTheme() === 'light';
-    icon.textContent = isLight ? '🌙' : '☀️';
     label.textContent = isLight ? 'Thème sombre' : 'Thème clair';
   }
 

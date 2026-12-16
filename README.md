@@ -33,11 +33,18 @@ Rendez-vous sur la version en ligne (GitHub Pages), ou ouvrez `index.html` en lo
 petit serveur :
 
 ```bash
+node build-standalone.mjs  # prépare le téléchargement hors ligne
 npx http-server . -p 8080
 # puis http://localhost:8080
 ```
 
-Déposez un PDF (ou cliquez pour le choisir) → le rapport s'affiche.
+Déposez un PDF ou choisissez-le au clavier. Le rapport classe les contrôles par priorité.
+Utilisez « Imprimer le rapport » pour en conserver une copie ou « Nouvelle analyse » pour
+effacer le résultat et revenir au sélecteur de fichier.
+
+Le contrôle du texte et des figures porte sur **les cinq premières pages au maximum**.
+Les métadonnées et les signets sont examinés au niveau du document. La mention
+« Sans alerte » indique seulement que le contrôle automatique n’a pas relevé de problème.
 
 ### Version autonome (hors ligne)
 
