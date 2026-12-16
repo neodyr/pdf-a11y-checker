@@ -40,8 +40,8 @@ nav a:hover { text-decoration:underline }
 svg:not(.document) { width:1.25rem; height:1.25rem; flex:none; stroke:currentColor; stroke-width:1.8;
   stroke-linecap:round; stroke-linejoin:round; fill:none }
 .hero { position:relative; isolation:isolate; background:var(--hero); border-bottom:1px solid var(--line) }
-.hero::before {
-  content:""; position:absolute; inset:0 0 0 51%; z-index:-1;
+.glow {
+  position:absolute; inset:0 0 0 51%; z-index:-1;
   background:linear-gradient(to right, var(--hero), var(--glow));
 }
 .layout { display:grid; grid-template-columns:1.16fr 1fr; gap:clamp(2rem,6vw,6rem);
@@ -91,7 +91,7 @@ footer p { margin-right:auto }
 @media (max-width:850px) {
   .layout, .topics { grid-template-columns:minmax(0,1fr) }
   .layout { padding:2.5rem 0 }
-  .hero::before { display:none }
+  .glow { display:none }
   h1 { font-size:clamp(2rem,9vw,4rem) }
   .privacy { margin-top:1rem }
   .check { grid-template-columns:1fr }
