@@ -37,7 +37,13 @@ jobs:
       - name: Génère le fichier autonome (utilisable hors ligne)
         run: node build-standalone.mjs
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: '.' }
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: '.'
+          name: github-pages-${{ github.run_attempt }}
+      - name: Attendre la disponibilité de l’archive
+        run: sleep 10
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
